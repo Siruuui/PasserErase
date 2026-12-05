@@ -93,28 +93,42 @@ class Models:
         self.close()
 
 
-def process(path, models):
+def process(path, models, *, stages=None):
+    """Process a photo, optionally exporting the intermediate stages for the web UI."""
     with Image.open(path) as opened:
         image = ImageOps.exif_transpose(opened).convert("RGB")
     models.prepare("seg", "role")
     with models.use("seg") as segmenter:
         people = segmenter.predict(image)
-    if not people:
+    if stages is not None:
+        stages.people(image, people)
+    if people:
+        with models.use("role") as selector:
+            models.prepare("matte")
+            decision = selector.predict(image, people)
+    else:
         models.discard("role")
-        return image, Decision([], [], [], "vlm"), people
-    with models.use("role") as selector:
-        models.prepare("matte")
-        decision = selector.predict(image, people)
+        decision = Decision([], [], [], "vlm")
+    if stages is not None:
+        stages.people(image, people, decision)
     if not decision.bystanders:
         models.discard("matte")
+        if stages is not None:
+            stages.skip_repair()
         return image, decision, people
     shape = (image.height, image.width)
     guidance = retained_guidance(people, decision, shape, dilation_radius=5)
     with models.use("matte") as matter:
         alpha = matter.predict(image, guidance) if guidance.any() else np.zeros(shape, dtype=np.float32)
     models.prepare("repair")
+    if stages is not None:
+        stages.alpha(alpha)
     foreground = estimate_foreground(image, alpha)
+    if stages is not None:
+        stages.foreground(foreground, alpha)
     erase = full_person_erase(people, alpha, radius=7)
     with models.use("repair") as inpainter:
         background = inpainter.predict(image, erase)
+    if stages is not None:
+        stages.save("background", background)
     return foreground_composite(image, background, erase, alpha, foreground), decision, people

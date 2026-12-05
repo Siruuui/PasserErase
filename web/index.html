@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8fc">
+    <title>PasserErase · 路人自动识别与消除系统</title>
+    <link rel="icon" type="image/png" href="/assets/logo.png">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <main class="main-column" id="workspace">
+        <header class="topbar">
+          <a class="brand" href="#workspace" aria-label="PasserErase 工作台">
+            <img src="/assets/logo.png" alt="" width="44" height="44"><span>PasserErase</span>
+          </a>
+          <span class="service-status" role="status"><i class="status-dot"></i><span id="service-label">正在连接服务</span></span>
+        </header>
+        <section class="page-heading">
+          <div>
+            <h1>路人自动识别与消除系统</h1>
+            <p>上传照片，或选择案例查看原片与处理结果。</p>
+          </div>
+          <button class="quiet-button" id="reset-button" type="button">↺ <span>重置画布</span></button>
+        </section>
+
+        <section class="action-toolbar" aria-label="图片处理工具">
+          <section class="upload-card" id="upload-card" aria-label="上传图片">
+            <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            <div class="upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4h16v-4"/></svg>
+            </div>
+            <div class="upload-copy"><strong>拖入照片，或 <button id="browse-button" class="text-button" type="button">浏览文件</button></strong><span>支持 JPG、PNG、WebP · 最大 20 MiB</span>
+            </div>
+          </section>
+          <div class="mode-selector" role="group" aria-label="处理路线">
+            <span class="mode-selector-label">处理路线</span>
+            <div class="mode-buttons">
+              <button class="mode-option selected" data-mode="quality" type="button" aria-pressed="true"><strong>质量</strong><span data-role-model>Qwen3.5-9B</span></button>
+              <button class="mode-option" data-mode="memory" type="button" aria-pressed="false"><strong>显存</strong><span data-role-model>Qwen3.5-4B</span></button>
+              <button class="mode-option" data-mode="speed" type="button" aria-pressed="false"><strong>速度</strong><span data-role-model>Qwen3.5-4B</span></button>
+            </div>
+          </div>
+          <div class="action-submit"><button id="process-button" class="primary-button" type="button" disabled><span>▶</span> <span id="process-label">处理当前照片</span></button>
+            <div id="compute-note" class="compute-note">可浏览已保存的案例</div>
+          </div>
+        </section>
+
+        <section class="workspace-grid">
+          <div class="center-column">
+            <section class="stage-feed" id="stage-feed" aria-label="分阶段处理预览">
+              <div class="stage-feed-heading">
+                <div class="stage-heading-main">
+                  <h2>处理过程</h2><p id="stage-current">选择照片后显示逐阶段结果</p><span id="quality-value" class="stage-state">等待结果</span>
+                </div>
+                <div class="stage-metrics"><span>耗时 <strong id="metric-time">—</strong></span><span>识别人物 <strong id="metric-people">—</strong></span><span>人物角色 <strong id="metric-roles">—</strong></span>
+                </div>
+                <div class="stage-progress-copy"><strong id="stage-progress-label">阶段完成数 0/7</strong><span id="stage-progress-percent">0%</span>
+                </div>
+              </div>
+              <div class="stage-progress-track" role="progressbar" aria-label="阶段完成进度" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><span id="stage-progress-bar"></span>
+              </div>
+              <div class="stage-skipped" id="stage-skipped" hidden>
+              </div>
+              <p class="stage-error" id="stage-error" hidden></p>
+              <div class="stage-cards">
+                <article class="stage-card" data-stage-card="input">
+                  <header><span class="stage-index">01</span><strong>原图</strong><span class="stage-badge" data-stage-badge>等待</span>
+                  </header>
+                  <div class="stage-image-wrap">
+                    <div class="stage-placeholder" data-stage-placeholder>选择照片后显示原图</div><img data-stage-image alt="原始照片" title="点击放大" hidden><button class="stage-open" data-stage-open type="button" aria-haspopup="dialog" hidden>放大</button>
+                  </div>
+                </article>
+                <article class="stage-card" data-stage-card="segmentation">
+                  <header><span class="stage-index">02</span><strong>人物分割</strong><span class="stage-badge" data-stage-badge>等待分割</span>
+                  </header>
+                  <div class="stage-image-wrap">
+                    <div class="stage-placeholder" data-stage-placeholder>等待人物分割</div><img data-stage-image alt="人物分割结果" title="点击放大" hidden><button class="stage-open" data-stage-open type="button" aria-haspopup="dialog" hidden>放大</button>
+                  </div>
+                </article>
+                <article class="stage-card" data-stage-card="roles">
+                  <header><span class="stage-index">03</span><strong>主体／路人判断</strong><span class="stage-badge" data-stage-badge>等待判断</span>
+                  </header>
+                  <div class="role-legend"><span><i class="legend-subject"></i>主体</span><span><i class="legend-bystander"></i>路人</span><span><i class="legend-uncertain"></i>不确定</span>
+                  </div>
+                  <div class="stage-image-wrap">
+                    <div class="stage-placeholder" data-stage-placeholder>等待主体／路人判断</div><img data-stage-image alt="主体与路人判断图" title="点击放大" hidden><button class="stage-open" data-stage-open type="button" aria-haspopup="dialog" hidden>放大</button>
+                  </div>
+                </article>
+                <article class="stage-card" data-stage-card="alpha">
+                  <header><span class="stage-index">04</span><strong>抠图蒙版</strong><span class="stage-badge" data-stage-badge>等待蒙版</span>
+                  </header>
+                  <div class="stage-image-wrap" data-stage-view="alpha">
+                    <div class="stage-placeholder" data-stage-placeholder>等待抠图蒙版</div><img data-stage-image alt="抠图 Alpha 蒙版" title="点击放大" hidden><button class="stage-open" data-stage-open type="button" aria-haspopup="dialog" hidden>放大</button>
+                  </div>
+                </article>
+                <article class="stage-card" data-stage-card="foreground">
+                  <header><span class="stage-index">05</span><strong>透明前景</strong><span class="stage-badge" data-stage-badge>等待前景</span>
+                  </header>
+                  <div class="stage-image-wrap checker" data-stage-view="foreground">
+                    <div class="stage-placeholder" data-stage-placeholder>等待透明前景</div><img data-stage-image alt="透明前景" title="点击放大" hidden><button class="stage-open" data-stage-open type="button" aria-haspopup="dialog" hidden>放大</button>
+                  </div>
+                </article>
+                <article class="stage-card" data-stage-card="background">
+                  <header><span class="stage-index">06</span><strong>背景修复</strong><span class="stage-badge" data-stage-badge>等待背景</span>
+                  </header>
+                  <div class="stage-image-wrap">
+                    <div class="stage-placeholder" data-stage-placeholder>等待背景修复</div><img data-stage-image alt="修复后背景" title="点击放大" hidden><button class="stage-open" data-stage-open type="button" aria-haspopup="dialog" hidden>放大</button>
+                  </div>
+                </article>
+                <article class="stage-card" data-stage-card="result">
+                  <header><span class="stage-index">07</span><strong>最终结果</strong><span class="stage-badge" data-stage-badge>等待结果</span>
+                  </header>
+                  <div class="stage-image-wrap">
+                    <div class="stage-placeholder" data-stage-placeholder>等待最终结果</div><img data-stage-image alt="路人消除结果" title="点击放大" hidden><button class="stage-open" data-stage-open type="button" aria-haspopup="dialog" hidden>放大</button>
+                  </div>
+                </article>
+              </div>
+            </section>
+
+            <section class="preview-card">
+              <div class="preview-toolbar">
+                <div class="preview-title"><span class="live-dot"></span><strong id="preview-name">选择案例或上传照片开始</strong><span class="readonly-tag" id="preview-state">只读预览</span>
+                </div>
+                <div class="preview-tools"><button id="download-button" class="download-button" type="button" disabled>↓ <span>下载结果</span></button>
+                </div>
+              </div>
+              <div class="compare-stage" id="compare-stage">
+                <div class="empty-state" id="empty-state">
+                  <div class="empty-illustration"><span>✦</span><span>▧</span><span>✦</span>
+                  </div><strong>你的预览将在这里显示</strong><span>从下方案例开始，或添加自己的照片</span>
+                </div>
+                <img class="compare-image original-image" id="original-image" alt="原始照片" hidden>
+                <div class="result-clip" id="result-clip" hidden><img class="compare-image" id="result-image" alt="处理结果">
+                </div>
+                <div class="compare-divider" id="compare-divider" hidden><span>◀</span><span>▶</span>
+                </div>
+                <span class="image-label label-result" id="label-result" hidden>处理结果</span><span class="image-label label-original" id="label-original" hidden>原图</span>
+                <input class="compare-range" id="compare-range" type="range" min="0" max="100" value="50" aria-label="拖动比较原图和处理结果" hidden>
+                <div class="processing-overlay" id="processing-overlay" hidden><span class="spinner"></span><strong id="processing-title">正在处理照片</strong><span id="processing-detail">正在排队，请稍候</span>
+                </div>
+              </div>
+              <div class="preview-footer"><span id="preview-caption">支持拖动中间滑块查看效果</span>
+              </div>
+            </section>
+
+          </div>
+
+        </section>
+
+        <section class="examples-section" id="examples">
+          <div class="section-heading">
+            <div>
+              <h2>从真实案例开始</h2><p>选择一个示例，预览不同场景下的处理效果</p>
+            </div>
+          </div>
+          <div class="examples-grid" id="examples-grid">
+            <div class="examples-loading">正在加载案例…</div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <dialog id="stage-preview-dialog" class="stage-preview-dialog" aria-label="阶段图片预览">
+      <img id="stage-preview-image" class="stage-preview-image" alt="">
+      <form method="dialog">
+        <button class="stage-preview-close" type="submit" aria-label="关闭图片预览" autofocus>×</button>
+      </form>
+    </dialog>
+  </body>
+</html>

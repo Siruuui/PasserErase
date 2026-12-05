@@ -77,6 +77,27 @@ Open `outputs/quality/palace-gate/result.png` for the full-resolution edit. The 
 python tools/infer.py --route speed --input photos/*.jpg --output outputs/batch
 ```
 
+## 🖥️ Local workbench
+
+Explore four saved examples, open any of the seven stage images at full size, and drag the divider to compare the original photo with the result.
+
+![PasserErase workbench showing the seven processing stages and the comparison slider](assets/workbench.png)
+
+**Preview the examples.** From the repository root, run the following commands with Python 3.11.
+
+```bash
+python -m pip install Pillow
+python tools/serve_web.py --port 7860
+```
+
+**Process your own photos.** After installing the inference dependencies and downloading weights for your route, start the workbench on a supported GPU with the following command.
+
+```bash
+python tools/serve_web.py --port 7860 --enable-inference
+```
+
+Open the [local workbench](http://127.0.0.1:7860) in your browser.
+
 ## ❤️ Acknowledgements
 
 We thank the teams behind [LoopDVR](https://github.com/Intellindust-AI-Lab/LoopDVR), [Qwen](https://huggingface.co/Qwen), [SAM2Matting](https://github.com/FudanCVL/SAM2Matting), [PyMatting](https://github.com/pymatting/pymatting), and [FLUX.2-klein-4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) for sharing their code and models.

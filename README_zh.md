@@ -77,6 +77,27 @@ python tools/infer.py --route quality --input assets/demos/palace-gate.png --out
 python tools/infer.py --route speed --input photos/*.jpg --output outputs/batch
 ```
 
+## 🖥️ 本地工作台
+
+工作台内置四组案例。可以放大查看七个阶段的图像，也可以拖动分隔线对比原片与成片。
+
+![PasserErase 工作台中的七个处理阶段与原片、成片滑动对比](assets/workbench.png)
+
+**预览已有案例。** 使用 Python 3.11，在仓库根目录运行以下命令。
+
+```bash
+python -m pip install Pillow
+python tools/serve_web.py --port 7860
+```
+
+**处理自己的照片。** 安装推理依赖并下载所选路线的权重后，在支持的 GPU 机器上运行以下命令。
+
+```bash
+python tools/serve_web.py --port 7860 --enable-inference
+```
+
+在浏览器打开[本地工作台](http://127.0.0.1:7860)。
+
 ## ❤️ 致谢
 
 感谢 [LoopDVR](https://github.com/Intellindust-AI-Lab/LoopDVR)、[Qwen](https://huggingface.co/Qwen)、[SAM2Matting](https://github.com/FudanCVL/SAM2Matting)、[PyMatting](https://github.com/pymatting/pymatting) 和 [FLUX.2-klein-4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) 的作者开源代码与模型，为本项目提供支持。
