@@ -1,0 +1,5 @@
+{
+  "quality": {"qwen": "Qwen3.5-9B", "role_format": "arrays", "loading": "staged"},
+  "memory": {"qwen": "Qwen3.5-4B", "role_format": "id_map", "loading": "staged"},
+  "speed": {"qwen": "Qwen3.5-4B", "role_format": "id_map", "loading": "resident"}
+}

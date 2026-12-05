@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Runtime dependencies, model snapshots and inference results
+/third_party/
+/weights/
+/outputs/
